@@ -1,6 +1,7 @@
 version: "3.8"
 services:
-  # Контейнер-шлюз с AmneziaWG
+
+# Контейнер-шлюз с AmneziaWG
   amnezia-wg:
     image: lscr.io/linuxserver/wireguard:latest
     container_name: amnezia-wg-gateway
@@ -8,17 +9,19 @@ services:
       - NET_ADMIN
       - SYS_MODULE
     volumes:
-      # Монтируем ваш конфиг в папку, которую ожидает образ
+
+# Монтируем конфиг в папку, которую ждёт образ
       - ./wg0.conf:/config/wg_confs/wg0.conf:ro
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
     restart: unless-stopped
 
-  # Ваше приложение (app.py)
+# Приложение
   joke-app:
-    build: . # Указывает на Dockerfile, который мы создали ранее
+    build: . # Указывает на Dockerfile, который мы создали ранее.
     container_name: joke-app
-    # Самое главное: подключаем сетевое пространство имён контейнера amnezia-wg
+
+# Самое главное! Подключаем сетевое пространство имён контейнера amnezia-wg
     network_mode: "service:amnezia-wg"
     depends_on:
       - amnezia-wg
