@@ -1,27 +1,32 @@
-version: "3.8"
+version: '3.8'
+
 services:
-
-# Контейнер-шлюз с AmneziaWG
-  amnezia-wg:
-    image: lscr.io/linuxserver/wireguard:latest
-    container_name: amnezia-wg-gateway
-    cap_add:
-      - NET_ADMIN
-      - SYS_MODULE
+  # Сервис с app.py
+  app:
+    build: .
+    # Монтируем текущую папку в контейнер для доступа к скачанным файлам (html, data, store).
+    # Это удобно для отладки.
     volumes:
-
-# Монтируем конфиг в папку, которую ждёт образ
-      - ./wg0.conf:/config/wg_confs/wg0.conf:ro
-    sysctls:
-      - net.ipv4.conf.all.src_valid_mark=1
-    restart: unless-stopped
-
-# Приложение
-  joke-app:
-    build: . # Указывает на Dockerfile, который мы создали ранее.
-    container_name: joke-app
-
-# Самое главное! Подключаем сетевое пространство имён контейнера amnezia-wg
-    network_mode: "service:amnezia-wg"
+      - .:/app
+    # Ключевая настройка - адрес Ollama внутри Docker-сети, аля имя сервиса 'ollama'
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    # Приложение должно запускаться интерактивно
+    stdin_open: true
+    tty: true
+    # Запускать app только после запуска ollama
     depends_on:
-      - amnezia-wg
+      - ollama
+
+  # Сервис с Ollama
+  ollama:
+    image: ollama/ollama:latest
+    # Пробрасываем порт, чтобы можно было обращаться к Ollama и с хоста
+    ports:
+      - "11434:11434"
+    # Сохраняем скачанные модели в том, чтобы они не терялись при перезапуске
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  ollama_data:
